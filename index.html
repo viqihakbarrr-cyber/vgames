@@ -8,7 +8,7 @@ canvas{display:block}.p{position:fixed;background:#1d1a17e0;border-radius:10px;p
 #top small{display:block;color:var(--dim)}
 #bot{bottom:calc(8px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center}
 #bar{width:min(36vw,280px);height:10px;background:#0006;border-radius:5px}#fill{height:100%;background:var(--brass);border-radius:5px}
-#spin{width:44px;height:44px;border-radius:50%;background:#f4efe4;position:relative}#dot{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#b3261e}
+#spin{width:44px;height:44px;border-radius:50%;background:#f4efe4;position:relative}#dot{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#b3261e}
 #menu{top:50%;left:50%;transform:translate(-50%,-50%);width:min(90vw,380px);padding:20px}
 #menu h1{margin:0 0 10px;font:500 26px Georgia,serif}#menu p{color:var(--dim);font-size:12px;margin:10px 0 0}
 .r{display:flex;justify-content:space-between;padding:9px 10px;border-radius:6px;cursor:pointer}.r.on{background:var(--brass);color:#1d1a17}
@@ -35,11 +35,13 @@ kbd{display:inline-block;margin:0 4px 0 12px;padding:1px 7px;border:1px solid #d
 .r{padding:10px 14px;margin:5px 0;border-radius:12px;border:1px solid #ffffff18}.r.on{background:linear-gradient(90deg,#e7c384,#c99b52);font-weight:800}
 .r.act{justify-content:center;border-color:#d9b16a;color:var(--brass);font-weight:800}.r.act.on{color:#1d1a17}.r:not(.act)+.r.act{margin-top:24px}.act span:empty{display:none}
 @media(max-width:700px){#hints{display:none}}
+#top,#msg,#side,#spinbox,#hints{zoom:.7}#menu{zoom:.8}
+#spin{background:#efe8d8}#spin:before,#spin:after{content:none}#spin svg{display:block;width:100%;height:100%}
 </style></head><body>
 <div id="top" class="p"></div>
-<div id="msg"></div><div id="side" class="p">R1<br>R2<div id="bar"><div id="fill"></div></div>L1<br>L2<br><b id="pw"></b></div>
-<div id="spinbox" class="p"><div id="spin"><div id="dot"></div></div>Spin</div>
-<div id="hints"><kbd>L</kbd>Bidik<kbd>R</kbd>Spin<kbd>✕ ○ □ △</kbd>Sodok<kbd>R1 R2</kbd>Tambah<kbd>L1 L2</kbd>Kurang<kbd>L3 R3</kbd>Reset spin<kbd>Start</kbd>Menu</div>
+<div id="msg"></div><div id="side" class="p">R1<div id="bar"><div id="fill"></div></div>L1<br><b id="pw"></b></div>
+<div id="spinbox" class="p"><div id="spin"><svg viewBox="0 0 72 72"><path d="M36 6V66M6 36H66" stroke="#b7ae9c" stroke-width="1" fill="none"/></svg><div id="dot"></div></div>Spin</div>
+<div id="hints"><kbd>L</kbd>Bidik<kbd>R</kbd>Spin<kbd>✕ ○ □ △</kbd>Sodok<kbd>R1</kbd>Tambah<kbd>L1</kbd>Kurang<kbd>L2</kbd>Lubang / Push out<kbd>L3 R3</kbd>Reset spin<kbd>Start</kbd>Menu</div>
 <div id="menu" class="p"></div>
 <div id="load" style="position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:20;background:#070504;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#d9b16a"><div style="font:34px Georgia,serif">Ruang Teduh</div><div style="width:240px;height:6px;background:#2b211b"><div id="lb" style="width:10%;height:100%;background:#d9b16a"></div></div><div id="lt">Memuat mesin 3D…</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="document.getElementById('lt').textContent='Gagal memuat. Periksa koneksi internet lalu muat ulang.'"></script>
@@ -105,7 +107,7 @@ function ring(x,z,r,color){const m=get(r,()=>new T.RingGeometry(r-.006,r,32));m.
 const cue=new T.Group(),stick=(a,b,l,y,m)=>{const o=new T.Mesh(new T.CylinderGeometry(a,b,l,16),m);o.rotation.x=Math.PI/2;o.position.z=y+l/2;o.castShadow=true;cue.add(o)};
 stick(.006,.006,.015,0,mat({color:0x3d7fb5}));stick(.0065,.0065,.02,.015,mat({color:0xf1ead8}));stick(.0065,.011,.95,.035,mat({color:0xd9b77c,roughness:.3}));stick(.011,.015,.45,.985,wood);scene.add(cue);
 // state
-const opt={mode:0,level:2,game:1,aim:0,hide:0,dp:1,time:2},TIMES=[10,15,25,30,35,40];let S,menu=true,sel=0,guide=true;
+const opt={mode:0,level:2,game:1,aim:0,hide:0,dp:0,time:2},TIMES=[10,15,25,30,35,40];let S,menu=true,sel=0,guide=true;
 const moving=()=>balls.some(b=>!b.in&&(b.vx||b.vz||b.rx||b.rz));
 const isAI=()=>opt.mode===0&&S.turn===1,name=i=>opt.mode===0?['Kamu','AI'][i]:opt.mode===1?'Pemain '+(i+1):'Latihan';
 function start(){balls.forEach(b=>scene.remove(b.m,b.sh));const nine=opt.game===1,d=R*2.005,fx=W/4;let pos=[];
@@ -118,7 +120,7 @@ function targets(){const live=balls.filter(b=>b.n&&!b.in);if(opt.game===1)return
 const on8=()=>opt.game===0&&opt.mode!==2&&(targets()[0]||{}).n===8;
 function free(x,z){return Math.abs(x)<=W/2-R&&Math.abs(z)<=H/2-R&&balls.every(b=>!b.n||b.in||Math.hypot(b.x-x,b.z-z)>2*R)&&POCKETS.every(p=>Math.hypot(p[0]-x,p[1]-z)>.09)}
 function respot(b){let x=W/4;while(!free(x,0)&&x>-W/2+.1)x-=.01;Object.assign(b,{x,z:0,in:false,vx:0,vz:0,rx:0,rz:0});b.m.visible=true}
-function shoot(){if(!S||menu||S.over||S.hand)return;if(moving()){if(S.shot&&S.shot.can)S.shot.rig=1;return}if(S.anim)return;S.anim=.001}
+function shoot(){if(!S||menu||S.over||S.hand||S.offer)return;if(moving()){if(S.shot&&S.shot.can)S.shot.rig=1;return}if(S.anim)return;S.anim=.001}
 const cheatOk=()=>S.brk&&opt.game===1&&S.power===100&&S.sy<=-.6&&!isAI();
 function stroke(dt){S.anim+=dt;if(S.anim<.16)return;S.anim=0;strike()}
 function steer(b,ux,uz,v){b.vx=b.rx=ux*v;b.vz=b.rz=uz*v;b.side=0}
@@ -143,7 +145,7 @@ function guideNine(){const s=S.shot,n=balls.find(b=>b.n===9),c=balls[0];
     for(const[a,b]of[['vx','vz'],['rx','rz']]){const x=c[a],z=c[b];c[a]=x*co-z*si;c[b]=x*si+z*co}break}}}
  n.ev=c.ev=0}
 function strike(){const c=balls[0],dx=Math.cos(S.ang),dz=Math.sin(S.ang),V=.15+S.power*.065;
- S.undo=balls.map(b=>[b.x,b.z,b.in]);S.shot={can:cheatOk(),first:null,pots:[],rail:false,legal:targets(),on8:on8()};
+ S.undo=balls.map(b=>[b.x,b.z,b.in]);S.shot={push:!!S.push,can:cheatOk(),first:null,pots:[],rail:false,legal:targets(),on8:on8()};
  c.vx=dx*V;c.vz=dz*V;c.rx=c.vx*S.sy*1.25;c.rz=c.vz*S.sy*1.25;c.side=S.sx*V;sfx.cue(S.power);S.msg=''}
 function pot(b,i){b.in=true;b.fall=0;b.fx=b.x;b.fz=b.z;b.pk=i;b.sp=Math.hypot(b.vx,b.vz);sfx.pot();b.vx=b.vz=b.rx=b.rz=0;S.shot.pots.push({b,i})}
 function step(h){for(const b of balls){if(b.in)continue;let sx=b.vx-b.rx,sz=b.vz-b.rz,s=Math.hypot(sx,sz);
@@ -160,7 +162,8 @@ function step(h){for(const b of balls){if(b.in)continue;let sx=b.vx-b.rx,sz=b.vz
  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){const a=balls[i],b=balls[j];if(a.in||b.in)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=2*R||!d)continue;
   const nx=dx/d,nz=dz/d,o=(2*R-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;const rel=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rel<=0)continue;sfx.hit(rel);spark(a.x+nx*R,a.z+nz*R,rel);const J=rel*.975;a.vx-=J*nx;a.vz-=J*nz;b.vx+=J*nx;b.vz+=J*nz;a.ev=a.ev||2;b.ev=b.ev||2;if(!a.n&&!S.shot.first)S.shot.first=b}
  if(S.shot&&S.shot.rig)guideNine()}
-function judge(){const s=S.shot,c=balls[0],me=S.turn,potted=s.pots.map(p=>p.b).filter(b=>b.n);S.shot=null;
+function judge(){const s=S.shot,c=balls[0],me=S.turn,potted=s.pots.map(p=>p.b).filter(b=>b.n),wasBrk=S.brk;S.shot=null;S.canPush=S.push=false;
+ if(s.push){const nine=balls.find(b=>b.n===9),scratch=c.in;if(nine.in)respot(nine);if(scratch)respot(c);S.turn=1-me;S.sx=S.sy=0;S.hand=scratch;S.offer=!scratch;offerSel=offerT=0;if(scratch)sfx.foul();S.msg=scratch?'Foul: bola putih masuk. Ball in hand.':'PUSH OUT';return}
  let foul=c.in?'bola putih masuk':!s.first?'tidak kena bola':!s.legal.includes(s.first)?'bola pertama salah':!s.rail&&!s.pots.length?'tidak ada bola ke bantalan':'';
  if(opt.mode===2){if(c.in){S.hand=true;respot(c)}S.msg=potted.length?'Masuk: '+potted.map(b=>b.n).join(', '):'';S.brk=false;return}
  const key=balls.find(b=>b.n===(opt.game?9:8));let keep=potted.length>0&&!foul;
@@ -170,9 +173,20 @@ function judge(){const s=S.shot,c=balls[0],me=S.turn,potted=s.pots.map(p=>p.b).f
   else{const p=s.pots.find(p=>p.b===key);S.over=!foul&&s.on8&&p.i===S.call?me:1-me;return}}
  if(opt.game===0&&!S.group[me]&&!foul&&!S.brk){const f=potted.find(b=>b.n!==8);if(f){S.group[me]=f.n<8?'solid':'stripe';S.group[1-me]=f.n<8?'stripe':'solid'}}
  if(opt.game===0&&S.group[me]&&!potted.some(b=>s.legal.includes(b)))keep=false;
- S.brk=false;if(c.in)respot(c);
+ S.brk=false;S.canPush=wasBrk&&opt.game===1&&!foul;if(c.in)respot(c);
  if(foul||!keep){S.turn=1-me;S.sx=S.sy=0}
- if(foul)sfx.foul();S.hand=!!foul;S.msg=foul?'Foul: '+foul+'. Ball in hand.':keep?'Lanjut!':'Ganti giliran'}
+ if(foul)sfx.foul();S.hand=!!foul;S.msg=foul?'Foul: '+foul+'. Ball in hand.':(keep?'Lanjut!':'Ganti giliran')+(S.canPush?' (L2: push out)':'')}
+let offerSel=0,offerT=0,offerKey='';
+const offerEl=document.createElement('div');offerEl.className='p';offerEl.style.cssText='left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;padding:18px 26px;border-radius:18px;text-align:center;white-space:nowrap;display:none';document.body.appendChild(offerEl);
+offerEl.onclick=e=>{const i=e.target.dataset.o;if(i!==undefined&&!isAI())reply(+i===0)};
+function reply(yes){S.offer=false;S.time=null;S.ai=null;if(yes)S.msg='Lanjut';else{S.turn=1-S.turn;S.msg='Ditolak, giliran '+name(S.turn)}}
+// AI menerima push out hanya kalau ada jalur memasukkan bola target
+function aiAccepts(){const c=balls[0],t=targets()[0];return POCKETS.some(p=>{const d=Math.hypot(p[0]-t.x,p[1]-t.z),ux=(p[0]-t.x)/d,uz=(p[1]-t.z)/d,g=[t.x-ux*2*R,t.z-uz*2*R],l=Math.hypot(g[0]-c.x,g[1]-c.z);
+ return((g[0]-c.x)*ux+(g[1]-c.z)*uz)/l>.45&&clear([c.x,c.z],g,[t])&&clear([t.x,t.z],p,[t])})}
+function showOffer(dt){const on=S&&S.offer&&!menu&&!ask;offerEl.style.display=on?'block':'none';if(!on){offerKey='';return}offerT+=dt;
+ if(isAI()&&offerT>1.6)return reply(aiAccepts());
+ const key=name(S.turn)+offerSel;if(key===offerKey)return;offerKey=key;
+ offerEl.innerHTML='<div style="font:20px Marcellus,serif;color:var(--brass);margin-bottom:10px">Push out<br>'+name(S.turn)+', lanjut?</div><div style="display:flex;gap:10px;justify-content:center">'+['Ya','Tidak'].map((t,i)=>`<span class="r${offerSel===i?' on':''}" data-o="${i}" style="padding:8px 24px">${t}</span>`).join('')+'</div>'}
 function clear(a,b,skip){const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz;return balls.every(o=>{if(o.in||!o.n||skip.includes(o))return true;const t=clamp(((o.x-a[0])*dx+(o.z-a[1])*dz)/l,0,1);return Math.hypot(a[0]+dx*t-o.x,a[1]+dz*t-o.z)>1.95*R})}
 function plan(){const c=balls[0];let best=null;
  for(const t of targets())POCKETS.forEach((p,i)=>{const d2=Math.hypot(p[0]-t.x,p[1]-t.z),ux=(p[0]-t.x)/d2,uz=(p[1]-t.z)/d2,g=[t.x-ux*2*R,t.z-uz*2*R];
@@ -199,31 +213,33 @@ function drawAim(){aimG.children.forEach(o=>o.visible=false);
   const ox=dx-nx*cos+dx*S.sy*cos*.7,oz=dz-nz*cos+dz*S.sy*cos*.7;seg(g,[g[0]+ox*.25,g[1]+oz*.25],0x9fd8ff,.8)}
  else{const rx=tx<tz?-dx:dx,rz=tx<tz?dz:-dz,k=S.sx*.35;seg(g,[g[0]+(rx-dz*k)*.25,g[1]+(rz+dx*k)*.25],0x9fd8ff,.6)}}
 // menu dan hud
-const rows=()=>[['Mode',['1 pemain vs AI','2 pemain','Latihan'][opt.mode],'mode',3],['Level AI',['Easy','Medium','Hard'][opt.level],'level',3],['Bola',['8-ball','9-ball'][opt.game],'game',2],['Arah bidik',['Versi 1: kiri-kanan','Versi 2: 4 arah'][opt.aim],'aim',2],['Garis bantu',['Nyala','Mati'][opt.hide],'hide',2],['Tombol 13/14',['Otomatis','L3 / R3'][opt.dp],'dp',2],['Waktu giliran',TIMES[opt.time]+' detik','time',6],['Mulai game baru',''],...(S?[['Lanjutkan','']]:[])];
+const rows=()=>[['Mode',['1 pemain vs AI','2 pemain','Latihan'][opt.mode],'mode',3],['Level AI',['Easy','Medium','Hard'][opt.level],'level',3],['Bola',['8-ball','9-ball'][opt.game],'game',2],['Arah bidik',['Versi 1: kiri-kanan','Versi 2: 4 arah'][opt.aim],'aim',2],['Garis bantu',['Nyala','Mati'][opt.hide],'hide',2],['Tombol 13/14',['D-pad','L3 / R3'][opt.dp],'dp',2],['Waktu giliran',TIMES[opt.time]+' detik','time',6],['Mulai game baru',''],...(S?[['Lanjutkan','']]:[])];
 function showMenu(){menu=true;const m=$('menu');m.style.display='block';sel=Math.min(sel,rows().length-1);
- m.innerHTML='<h1>Ruang Teduh</h1><h2>Biliar santai di ruang tengah</h2>'+rows().map((r,i)=>`<div class="r${i===sel?' on':''}${r[2]?'':' act'}" data-i="${i}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')+'<p>Gamepad: tekan tombol apa saja agar terbaca.<br>Stik kiri bidik, D-pad bidik halus, L2/L1 kurangi kekuatan, R1/R2 tambah, stik kanan spin (tekan analog untuk reset), ✕○□△ sodok, Select pilih lubang bola 8 (latihan: pindah bola putih, tahan untuk undo), Start menu.<br>Keyboard: ←→, W/S, IJKL, Spasi, Q, G, B, Esc.</p>'}
+ m.innerHTML='<h1>Ruang Teduh</h1><h2>Biliar santai di ruang tengah</h2>'+rows().map((r,i)=>`<div class="r${i===sel?' on':''}${r[2]?'':' act'}" data-i="${i}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')+'<p>Gamepad: tekan tombol apa saja agar terbaca.<br>Stik kiri bidik, D-pad bidik halus, L1 kurangi kekuatan, R1 tambah, L2 pilih lubang bola 8 / push out 9-ball (keyboard: P), stik kanan spin (tekan analog untuk reset), ✕○□△ sodok, Select (latihan: pindah bola putih, tahan untuk undo), Start menu.<br>Keyboard: ←→, W/S, IJKL, Spasi, Q, G, B, Esc.</p>'}
 function pick(d){const r=rows()[sel];if(r[2])opt[r[2]]=(opt[r[2]]+d+r[3])%r[3];else if(sel===7)start();else{menu=false;$('menu').style.display='none';return}if(!menu)return;showMenu()}
 $('menu').onclick=e=>{const r=e.target.closest('.r');if(r){sel=+r.dataset.i;pick(1)}};
 function act(k){if(ask){if(k==='ok')answer(askSel);else if(k==='left'||k==='right'){askSel^=1;drawAsk()}return}if(menu)sfx.ui();if(k==='start'){if(!menu)showMenu();else if(S)menu=false,$('menu').style.display='none';return}
  if(menu){if(k==='up'||k==='down'){const n=rows().length;sel=(sel+(k==='up'?-1:1)+n)%n;showMenu()}else if((k==='left'||k==='right')&&rows()[sel][2])pick(k==='left'?-1:1);else if(k==='ok')pick(1);return}
  if(S.over!==null){if(endT<.8)return;if(k==='ok'){if(endSel)showMenu();else start()}else endSel^=1;return}if(isAI())return;
+ if(S.offer){if(k==='ok'){if(offerT>.8)reply(!offerSel)}else if(k==='left'||k==='right')offerSel^=1;return}
  if(k==='guide')guide=!guide;if(k==='reset')S.sx=S.sy=0;
  if(k==='ok'){if(S.hand){if(free(balls[0].x,balls[0].z))S.hand=false}else shoot()}
  if(moving()||S.anim)return;
- if(k==='l1'){if(opt.mode===2&&S.undo){balls.forEach((b,i)=>{[b.x,b.z,b.in]=S.undo[i];b.m.visible=!b.in});S.hand=false}else S.call=(S.call+1)%6}
- if(k==='move'){if(opt.mode===2)S.hand=true;else S.call=(S.call+1)%6}
+ if(k==='l1'&&opt.mode===2&&S.undo){balls.forEach((b,i)=>{[b.x,b.z,b.in]=S.undo[i];b.m.visible=!b.in});S.hand=false}
+ if(k==='l2'){if(opt.game===0)S.call=(S.call+1)%6;else if(S.canPush&&!S.hand){S.push=!S.push;S.msg=S.push?'PUSH OUT':''}}
+ if(k==='move'&&opt.mode===2)S.hand=true
  if(k==='up'||k==='down')S.power=clamp(S.power+(k==='up'?1:-1),0,100);
  if(k==='left'||k==='right')S.ang+=(k==='left'?-1:1)*.0018}
 // input
 const keys={},held={};
 function rep(id,on,fn,dt){if(!on){delete held[id];return}if(held[id]===undefined){held[id]=.28;fn()}else{held[id]-=dt;while(held[id]<=0){held[id]+=.025;fn()}}}
-const KM={Space:'ok',Enter:'ok',Escape:'start',KeyG:'guide',KeyQ:'l1',KeyB:'move',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down'};
+const KM={Space:'ok',Enter:'ok',Escape:'start',KeyG:'guide',KeyQ:'l1',KeyB:'move',KeyP:'l2',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down'};
 addEventListener('keydown',e=>{keys[e.code]=1;if(KM[e.code]){e.preventDefault();act(KM[e.code])}});addEventListener('keyup',e=>keys[e.code]=0);
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
-function mouse(e){if(menu||!S||isAI()||moving()||S.anim)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);ray.ray.intersectPlane(plane,hit);const c=balls[0];if(S.hand){c.x=clamp(hit.x,-W/2+R,W/2-R);c.z=clamp(hit.z,-H/2+R,H/2-R)}else S.ang=Math.atan2(hit.z-c.z,hit.x-c.x)}
+function mouse(e){if(menu||!S||S.offer||isAI()||moving()||S.anim)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);ray.ray.intersectPlane(plane,hit);const c=balls[0];if(S.hand){c.x=clamp(hit.x,-W/2+R,W/2-R);c.z=clamp(hit.z,-H/2+R,H/2-R)}else S.ang=Math.atan2(hit.z-c.z,hit.x-c.x)}
 ren.domElement.onpointermove=mouse;ren.domElement.onpointerdown=e=>{if(S&&S.over!==null)return;mouse(e);act('ok')};
 let prev=[],stickT=0,pid=null;const hats={};
-const gp=document.createElement('div');gp.className='p';gp.style.cssText='right:12px;bottom:12px;font-size:12px';document.body.appendChild(gp);
+const gp=document.createElement('div');gp.className='p';gp.style.cssText='right:8px;bottom:8px;font-size:9px;padding:4px 8px';document.body.appendChild(gp);
 function note(t){if(gp.textContent!==t)gp.textContent=t}
 function readPad(){let list;try{list=Array.prototype.filter.call(navigator.getGamepads(),x=>x&&x.connected)}catch(e){note('Gamepad diblokir di halaman ini, pakai file offline');return null}
  const used=x=>x.buttons.some(b=>b.value>.5)||Math.abs(x.axes[0]||0)>.5||Math.abs(x.axes[1]||0)>.5;
@@ -231,7 +247,7 @@ function readPad(){let list;try{list=Array.prototype.filter.call(navigator.getGa
  if(!p){note('Tekan tombol gamepad untuk menyambung');return null}pid=p.index;const on=[];p.buttons.forEach((x,i)=>{if(x.value>.4)on.push(i)});note('Gamepad terhubung'+(on.length?', tombol '+on:''));
  const std=p.mapping==='standard',ax=p.axes,buttons=[];for(let i=0;i<17;i++)buttons.push({value:p.buttons[i]?p.buttons[i].value:0});
  // gamepad non-standar melaporkan L3/R3 sebagai 13/14
- if(opt.dp||!std)[[13,10],[14,11]].forEach(m=>{if(buttons[m[0]].value>.4)buttons[m[1]]={value:1};buttons[m[0]]={value:0}});
+ if(opt.dp)[[13,10],[14,11]].forEach(m=>{if(buttons[m[0]].value>.4)buttons[m[1]]={value:1};buttons[m[0]]={value:0}});
  if(!std){for(let a=4;a<ax.length;a++){const v=ax[a];if(Math.abs(v)>1.05)hats[p.index]=a}
   const h=hats[p.index];let x=0,y=0;
   if(h!==undefined&&Math.abs(ax[h])<=1.01){const k=Math.round((ax[h]+1)*3.5);y=k===0||k===1||k===7?-1:k>=3&&k<=5?1:0;x=k>=1&&k<=3?1:k>=5?-1:0}
@@ -274,39 +290,39 @@ function answer(i){ask=false;drawAsk();if(i===0)goFs()}
 askEl.onclick=e=>{const i=e.target.dataset.a;if(i!==undefined)answer(+i)};fb.onclick=goFs;
 ['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,syncFs));addEventListener('resize',syncFs);drawAsk();syncFs();
 // hitung mundur per giliran
-const tm=document.createElement('div');tm.className='p';tm.style.cssText='left:12px;top:12px;font:800 26px Figtree,sans-serif;min-width:52px;text-align:center;border-radius:40px;display:none';document.body.appendChild(tm);
-function clock(dt){const on=S&&!menu&&!ask&&S.over===null&&opt.mode!==2;tm.style.display=on?'block':'none';if(!on)return;
+const tm=document.createElement('div');tm.className='p';tm.style.cssText='left:12px;top:12px;font:800 18px Figtree,sans-serif;min-width:36px;padding:5px 8px;text-align:center;border-radius:40px;display:none';document.body.appendChild(tm);
+function clock(dt){const on=S&&!menu&&!ask&&S.over===null&&!S.offer&&opt.mode!==2;tm.style.display=on?'block':'none';if(!on)return;
  if(S.shot){S.time=null;return}if(S.time==null)S.time=TIMES[opt.time];
  if(!S.anim){const before=Math.ceil(S.time);S.time-=dt;const s=Math.ceil(S.time);if(s!==before&&s<=5&&s>0)tone(880,880,.08,.12)}
- if(S.time<=0){S.turn=1-S.turn;S.hand=true;S.sx=S.sy=0;S.ai=null;S.time=null;S.msg='Waktu habis! Ball in hand.';if(!free(balls[0].x,balls[0].z))respot(balls[0]);sfx.foul();return}
+ if(S.time<=0){S.canPush=S.push=false;S.turn=1-S.turn;S.hand=true;S.sx=S.sy=0;S.ai=null;S.time=null;S.msg='Waktu habis! Ball in hand.';if(!free(balls[0].x,balls[0].z))respot(balls[0]);sfx.foul();return}
  const t=String(Math.ceil(S.time));if(tm.textContent!==t)tm.textContent=t;tm.style.color=S.time<=5?'#ff6b55':'#f2ece2'}
 function pad(dt){const p=readPad();if(!p){prev=[];return}
  const b=i=>p.buttons[i]?p.buttons[i].value>.4:false,dz=i=>Math.abs(p.axes[i]||0)>.14?p.axes[i]:0;
- const map={0:'ok',1:'ok',2:'ok',3:'ok',8:'move',9:'start',10:'reset',11:'reset'};
+ const map={0:'ok',1:'ok',2:'ok',3:'ok',6:'l2',8:'move',9:'start',10:'reset',11:'reset'};
  selT=b(8)?selT+dt:0;if(selT>.6&&opt.mode===2&&!menu){selT=-99;act('l1')}
  for(const i in map)if(b(i)&&!prev[i])act(map[i]);
- [[12,'up'],[13,'down'],[14,'left'],[15,'right']].forEach(([i,k])=>rep('d'+i,b(i),()=>{if(menu||(S&&S.over!==null))act(k)},dt));
- rep('pu',b(5)||b(7),()=>{if(!menu)act('up')},dt);rep('pd',b(4)||b(6),()=>{if(!menu)act('down')},dt);
+ [[12,'up'],[13,'down'],[14,'left'],[15,'right']].forEach(([i,k])=>rep('d'+i,b(i),()=>{if(menu||(S&&(S.over!==null||S.offer)))act(k)},dt));
+ rep('pu',b(5),()=>{if(!menu)act('up')},dt);rep('pd',b(4),()=>{if(!menu)act('down')},dt);
  if(p.buttons.some(x=>x.value>.5))audio();
  prev=p.buttons.map((x,i)=>b(i));
  const ax=dz(0),ay=dz(1);
- if(menu||(S&&S.over!==null)){stickT-=dt;if(Math.abs(ay)>.6&&stickT<=0){act(ay<0?'up':'down');stickT=.22}else if(Math.abs(ax)>.6&&stickT<=0){act(ax<0?'left':'right');stickT=.22}return}
+ if(menu||(S&&(S.over!==null||S.offer))){stickT-=dt;if(Math.abs(ay)>.6&&stickT<=0){act(ay<0?'up':'down');stickT=.22}else if(Math.abs(ax)>.6&&stickT<=0){act(ax<0?'left':'right');stickT=.22}return}
  if(!S||isAI()||moving()||S.anim||S.over!==null)return;
  const hx=b(15)-b(14),hy=b(13)-b(12);
  if(S.hand){const c=balls[0];c.x=clamp(c.x+(ax*.8+hx*.3)*dt,-W/2+R,W/2-R);c.z=clamp(c.z+(ay*.8+hy*.3)*dt,-H/2+R,H/2-R)}
- else{const turn=(x,y,v)=>{const m=Math.min(1,Math.hypot(x,y));if(!m)return;const to=Math.atan2(y,x),d=Math.atan2(Math.sin(to-S.ang),Math.cos(to-S.ang));S.ang+=Math.sign(d)*Math.min(Math.abs(d),v*m*m*dt)};if(opt.aim){turn(ax,ay,2.4);turn(hx,hy,.12)}else S.ang+=(ax*Math.abs(ax)*1.5+hx*.1)*dt}
+ else{const turn=(x,y,v)=>{const m=Math.min(1,Math.hypot(x,y));if(!m)return;const to=Math.atan2(y,x),d=Math.atan2(Math.sin(to-S.ang),Math.cos(to-S.ang));S.ang+=Math.sign(d)*Math.min(Math.abs(d),v*m*m*dt)};if(opt.aim){turn(ax,ay,2.4);turn(hx,hy,.12)}else S.ang+=(ax*Math.abs(ax)*1.5+(hx+hy)*.1)*dt}
  if(!b(10)&&!b(11))spin(dz(2)*dt*1.5,-dz(3)*dt*1.5)}
 function spin(x,y){S.sx+=x;S.sy+=y;const l=Math.hypot(S.sx,S.sy);if(l>1)S.sx/=l,S.sy/=l}
 let last=0,acc=0,fc=0,ft=0;
 function fall(b,dt){b.fall=Math.min(1,b.fall+dt/(b.sp>2?.38:.55));const u=b.fall,e=1-(1-u)*(1-u),p=POCKETS[b.pk],dx=p[0]-b.fx,dz=p[1]-b.fz,l=Math.hypot(dx,dz)||1,w=Math.sin(u*10)*(1-u)*.014;
  b.m.position.set(b.fx+dx*e-dz/l*w,-u*.004,b.fz+dz*e+dx/l*w);b.m.rotateOnWorldAxis(AX.set(dz/l,0,-dx/l),dt*9*(1-u));b.m.scale.setScalar(1-.5*u*u);b.m.material.color.setScalar(1-.93*u);b.m.material.specular.setScalar(.6*(1-u));b.sh.visible=false;if(u>=1)b.m.visible=false}
 let dtr=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;dtr=dt;pad(dt);showEnd(dt);fxTick(dt);clock(dt);
+function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;dtr=dt;pad(dt);showEnd(dt);showOffer(dt);fxTick(dt);clock(dt);
  // turunkan resolusi otomatis bila di bawah ~52fps
  fc++;ft+=dt;if(ft>2){if(fc/ft<52&&q>.55){q-=.15;resize()}fc=ft=0}
  if(S&&!menu){
-  if(!isAI()&&!moving()){S.ang+=((keys.ArrowRight||0)-(keys.ArrowLeft||0))*dt*(keys.ShiftLeft?.1:.7);spin(((keys.KeyL||0)-(keys.KeyJ||0))*dt,((keys.KeyI||0)-(keys.KeyK||0))*dt)}
-  if(isAI()&&!S.over&&S.over!==0&&!S.shot&&!S.anim){S.ai=S.ai||plan();S.ai.t+=dt;let d=Math.atan2(Math.sin(S.ai.ang-S.ang),Math.cos(S.ai.ang-S.ang));S.ang+=d*Math.min(1,dt*5);if(S.ai.t>1.4){S.ang=S.ai.ang;S.ai=null;shoot()}}
+  if(!isAI()&&!moving()&&!S.offer){S.ang+=((keys.ArrowRight||0)-(keys.ArrowLeft||0))*dt*(keys.ShiftLeft?.1:.7);spin(((keys.KeyL||0)-(keys.KeyJ||0))*dt,((keys.KeyI||0)-(keys.KeyK||0))*dt)}
+  if(isAI()&&!S.offer&&!S.over&&S.over!==0&&!S.shot&&!S.anim){S.ai=S.ai||plan();S.ai.t+=dt;let d=Math.atan2(Math.sin(S.ai.ang-S.ang),Math.cos(S.ai.ang-S.ang));S.ang+=d*Math.min(1,dt*5);if(S.ai.t>1.4){S.ang=S.ai.ang;S.ai=null;shoot()}}
   if(S.anim)stroke(dt);
   if(S.shot){acc+=dt;while(acc>.002){step(.002);acc-=.002}if(!moving()&&!balls.some(b=>b.in&&b.fall<1)){judge();if(S.over!==null)sfx.win()}}}
  if(S){balls.forEach(b=>{if(b.in&&b.fall<1)return fall(b,dtr);if(!b.in&&b.fall!==undefined){delete b.fall;b.m.visible=true;b.m.scale.setScalar(1);b.m.material.color.setScalar(1);b.m.material.specular.setScalar(.6)}b.m.position.set(b.x,0,b.z);b.sh.position.set(b.x+.008,-R+.004,b.z+.008);b.sh.visible=!b.in});
