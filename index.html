@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Billiard Ruang Teduh</title>
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Billiard Ruang Teduh</title>
 <meta name="claude:search" content="Game billiard 3D dari atas di ruangan hangat minimalis. Mainkan 8-ball atau 9-ball melawan AI, berdua, atau latihan, dengan gamepad, mouse, atau keyboard.">
 <style>
 :root{--bg:#1d1a17;--ink:#f2ece2;--dim:#b9ad9c;--brass:#d9b16a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -36,11 +36,11 @@ kbd{display:inline-block;margin:0 4px 0 12px;padding:1px 7px;border:1px solid #d
 .r.act{justify-content:center;border-color:#d9b16a;color:var(--brass);font-weight:800}.r.act.on{color:#1d1a17}.r:not(.act)+.r.act{margin-top:24px}.act span:empty{display:none}
 @media(max-width:700px){#hints{display:none}}
 #top,#msg,#side,#spinbox,#hints{zoom:.7}#menu{zoom:.8}
-#spin{background:#efe8d8}#spin:before,#spin:after{content:none}#spin svg{display:block;width:100%;height:100%}
+#spin{display:block;background:none}#spin:before,#spin:after{content:none}
 </style></head><body>
 <div id="top" class="p"></div>
 <div id="msg"></div><div id="side" class="p">R1<div id="bar"><div id="fill"></div></div>L1<br><b id="pw"></b></div>
-<div id="spinbox" class="p"><div id="spin"><svg viewBox="0 0 72 72"><path d="M36 6V66M6 36H66" stroke="#b7ae9c" stroke-width="1" fill="none"/></svg><div id="dot"></div></div>Spin</div>
+<div id="spinbox" class="p"><canvas id="spin" width="144" height="144"></canvas>Spin</div>
 <div id="hints"><kbd>L</kbd>Bidik<kbd>R</kbd>Spin<kbd>✕ ○ □ △</kbd>Sodok<kbd>R1</kbd>Tambah<kbd>L1</kbd>Kurang<kbd>L2</kbd>Lubang / Push out<kbd>L3 R3</kbd>Reset spin<kbd>Start</kbd>Menu</div>
 <div id="menu" class="p"></div>
 <div id="load" style="position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:20;background:#070504;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#d9b16a"><div style="font:34px Georgia,serif">Ruang Teduh</div><div style="width:240px;height:6px;background:#2b211b"><div id="lb" style="width:10%;height:100%;background:#d9b16a"></div></div><div id="lt">Memuat mesin 3D…</div></div>
@@ -48,6 +48,7 @@ kbd{display:inline-block;margin:0 4px 0 12px;padding:1px 7px;border:1px solid #d
 <script>
 const T=THREE,W=2.54,H=1.27,R=.0286,$=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const POCKETS=[[-W/2,-H/2],[0,-H/2-.02],[W/2,-H/2],[-W/2,H/2],[0,H/2+.02],[W/2,H/2]],PN=['kiri atas','tengah atas','kanan atas','kiri bawah','tengah bawah','kanan bawah'];
+const hole=([x,z])=>[x+Math.sign(x)*.015,z+Math.sign(z)*.015];
 let q=1;const ren=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});ren.setClearColor(0x070504);document.body.insertBefore(ren.domElement,document.body.firstChild);
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,20);cam.position.set(0,6,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0);
 function resize(){ren.setPixelRatio(Math.min(devicePixelRatio,1600/innerWidth)*q);ren.setSize(innerWidth,innerHeight);const a=innerWidth/innerHeight,h=Math.max(2.35,3.45/a)/2;Object.assign(cam,{left:-h*a,right:h*a,top:h,bottom:-h});cam.updateProjectionMatrix()}
@@ -76,7 +77,7 @@ const OW=W+.48,OH=H+.48,t=tex(1024,560,(g,w,h)=>{const d=g.createImageData(w,h),
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){const px=(x/w-.5)*OW,pz=(y/h-.5)*OH,m=clamp(.5+((OW/2-Math.abs(px))-(OH/2-Math.abs(pz)))/.14,0,1),v=grain(px,pz)*m+grain(pz,px)*(1-m),i=(y*w+x)*4;d.data[i]=92+v*24;d.data[i+1]=55+v*16;d.data[i+2]=30+v*10;d.data[i+3]=255}g.putImageData(d,0,0)});t.repeat.set(1/OW,1/OH);t.offset.set(.5,.5);
 const f=add(new T.ExtrudeGeometry(s,{depth:.09,bevelSize:.016,bevelThickness:.018,bevelSegments:5,curveSegments:24}),new T.MeshPhongMaterial({map:t,shininess:45,specular:0x3a2a18}),0,-.06,0);{const a=f.geometry.attributes;for(let i=0;i<a.position.count;i++)a.uv.setXY(i,a.position.getX(i),a.position.getY(i))}f.rotation.x=-Math.PI/2}
 for(const s of[-1,1])for(const k of[-1,1]){const a=H/2,b=W/2;slab([[k*.07,s*a],[k*(b-.085),s*a],[k*(b-.04),s*(a+.055)],[k*.045,s*(a+.055)]],.045,-R,cush);slab([[k*b,s*.001],[k*b,s*(a-.085)],[k*(b+.055),s*(a-.04)],[k*(b+.055),s*.001]],.045,-R,cush)}
-POCKETS.forEach(([x,z])=>{cyl(.082,.082,.01,mat({color:0x2a1a10,roughness:.55}),x,-R+.001,z);cyl(.068,.068,.01,black,x,-R+.003,z)});
+POCKETS.map(hole).forEach(([x,z])=>{cyl(.075,.075,.01,mat({color:0x2a1a10,roughness:.55}),x,-R+.001,z);cyl(.06,.06,.01,black,x,-R+.003,z)});
 const ivory=new T.MeshBasicMaterial({color:0xf3e4bf}),dia=(x,z)=>add(new T.CylinderGeometry(.017,.017,.004,4),ivory,x,.051,z);
 for(const s of[-1,1]){for(const i of[1,2,3,5,6,7])dia(-W/2+W*i/8,s*(H/2+.137));for(const j of[1,2,3])dia(s*(W/2+.137),-H/2+H*j/4)}
 // dekorasi
@@ -145,9 +146,32 @@ function guideNine(){const s=S.shot,n=balls.find(b=>b.n===9),c=balls[0];
     for(const[a,b]of[['vx','vz'],['rx','rz']]){const x=c[a],z=c[b];c[a]=x*co-z*si;c[b]=x*si+z*co}break}}}
  n.ev=c.ev=0}
 function strike(){const c=balls[0],dx=Math.cos(S.ang),dz=Math.sin(S.ang),V=.15+S.power*.065;
- S.undo=balls.map(b=>[b.x,b.z,b.in]);S.shot={push:!!S.push,can:cheatOk(),first:null,pots:[],rail:false,legal:targets(),on8:on8()};
+ S.markKey='';S.undo=balls.map(b=>[b.x,b.z,b.in]);balls.forEach(b=>b.rails=b.combo=0);S.shot={push:!!S.push,can:cheatOk(),first:null,pots:[],rail:false,legal:targets(),on8:on8()};
  c.vx=dx*V;c.vz=dz*V;c.rx=c.vx*S.sy*1.25;c.rz=c.vz*S.sy*1.25;c.side=S.sx*V;sfx.cue(S.power);S.msg=''}
-function pot(b,i){b.in=true;b.fall=0;b.fx=b.x;b.fz=b.z;b.pk=i;b.sp=Math.hypot(b.vx,b.vz);sfx.pot();b.vx=b.vz=b.rx=b.rz=0;S.shot.pots.push({b,i})}
+function pot(b,i){b.in=true;b.fall=0;b.fx=b.x;b.fz=b.z;b.pk=i;b.sp=Math.hypot(b.vx,b.vz);sfx.pot();b.vx=b.vz=b.rx=b.rz=0;S.shot.pots.push({b,i});cheer(b,i)}
+const fxBox=document.createElement('div');fxBox.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:5';document.body.appendChild(fxBox);
+const WORDS=[['Bagus!','Keren!','Mantap!'],['Gokil!','Anjay!!','ITU DIA!!!'],['WANJAYYY!!','HOKI JIR!!','KOK BISA MASUK?!!','LAH MASUK ANJIR?!!']],bannerEl=document.createElement('div');
+let lastWord='';
+function pop(el,frames,ms){fxBox.appendChild(el);if(el.animate)el.animate(frames,{duration:ms,easing:'ease-out',fill:'forwards'});setTimeout(()=>el.remove(),ms)}
+let bannerAt=0;function banner(){bannerAt=performance.now();const e=document.createElement('div');e.textContent='PUSH OUT';e.style.cssText='position:absolute;left:0;width:100%;top:40%;text-align:center;font:800 13vmin Figtree,sans-serif;letter-spacing:.04em;color:#ffd23f;text-shadow:0 4px 0 #7a3b00,0 0 24px #000';
+ pop(e,[{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)',offset:.15},{opacity:1,offset:.75},{opacity:0}],1700)}
+// selama push out aktif, label tipis tetap terlihat tanpa menutupi bidikan
+bannerEl.textContent='PUSH OUT';bannerEl.style.cssText='position:fixed;z-index:4;left:0;width:100%;top:60%;text-align:center;font:800 9vmin Figtree,sans-serif;color:#ffd23f;opacity:.55;text-shadow:0 3px 8px #000;pointer-events:none;display:none';document.body.appendChild(bannerEl);
+function cheer(b,i){const s=S.shot;if(!b.n||s.push||!s.first||!s.legal.includes(s.first))return;
+ if(opt.game===0&&(S.group[S.turn]&&!s.legal.includes(b)||b.n===8&&!S.brk&&!(s.on8&&i===S.call)))return;
+ const many=s.pots.filter(p=>p.b.n).length>1,trick=(b.rails>0)+(b.combo>0)+(s.kick2>0),tier=many||b.rails>=2||trick>=2?2:trick||S.brk?1:0;
+ const list=WORDS[tier].filter(w=>w!==lastWord),word=lastWord=list[Math.random()*list.length|0],col=['#ffe08a','#ff9d3c','#ff5ec4'][tier];
+ const v=new T.Vector3(POCKETS[i][0],0,POCKETS[i][1]).project(cam),px=(v.x+1)/2*innerWidth,py=(1-v.y)/2*innerHeight;
+ // percikan kecil di lubang
+ for(let k=0,n=6+tier*5;k<n;k++){const d=document.createElement('div'),a=k/n*6.283,r=18+tier*9+Math.random()*10;d.style.cssText=`position:absolute;width:6px;height:6px;border-radius:50%;left:${px-3}px;top:${py-3}px;background:${k%2?col:'#fff1b0'}`;
+  pop(d,[{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) scale(.4)`}],550+tier*120)}
+ // tulisan kecil tepat di samping lubang tempat bola masuk, digeser sedikit ke arah meja
+ fxBox.querySelectorAll('.w'+i).forEach(e=>e.remove());const w=document.createElement('div'),t=document.createElement('div'),P=POCKETS[i];w.className='w'+i;t.textContent=word;
+ w.style.cssText=`position:absolute;left:${px-Math.sign(P[0])*52}px;top:${py-Math.sign(P[1])*28}px;transform:translate(-50%,-50%);white-space:nowrap`;
+ t.style.cssText=`font:800 ${[2.8,3.2,3.7][tier]}vmin Figtree,sans-serif;color:${col};text-shadow:0 1px 2px #000,0 0 6px #000`;w.appendChild(t);
+ const ms=900+tier*250;pop(w,[{opacity:1},{opacity:1}],ms);
+ if(t.animate)t.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.1)',offset:.15},{transform:'scale(1)',offset:.28},{opacity:1,offset:.75},{opacity:0,transform:'translateY(-8px)'}],{duration:ms,fill:'forwards'});
+ for(let k=0;k<=tier;k++)tone(660*(1+k*.26),660*(1+k*.26),.12,.07,k*.08)}
 function step(h){for(const b of balls){if(b.in)continue;let sx=b.vx-b.rx,sz=b.vz-b.rz,s=Math.hypot(sx,sz);
   if(s>.01){const a=2*h/s,k=Math.min(a,s/3.5/s*1);b.vx-=sx*k;b.vz-=sz*k;b.rx+=sx*k*2.5;b.rz+=sz*k*2.5}
   else{const v=Math.hypot(b.vx,b.vz),f=v>.008?1-.13*h/v:0;b.vx*=f;b.vz*=f;b.rx=b.vx;b.rz=b.vz}
@@ -155,15 +179,15 @@ function step(h){for(const b of balls){if(b.in)continue;let sx=b.vx-b.rx,sz=b.vz
   const v=Math.hypot(b.vx,b.vz);if(v)b.m.rotateOnWorldAxis(AX.set(b.vz/v,0,-b.vx/v),v*h/R);
   const i=POCKETS.findIndex(p=>Math.hypot(p[0]-b.x,p[1]-b.z)<.063);if(i>=0){pot(b,i);continue}
   const ax=Math.abs(b.x),az=Math.abs(b.z);
-  const bounce=(nx,nz)=>{const vn=b.vx*nx+b.vz*nz;if(vn>=0)return;if(vn<-.1)b.ev=1;sfx.rail(-vn);b.vx-=1.8*vn*nx;b.vz-=1.8*vn*nz;const rn=b.rx*nx+b.rz*nz;b.rx-=1.5*rn*nx;b.rz-=1.5*rn*nz;b.vx+=nz*b.side*.35;b.vz-=nx*b.side*.35;b.side*=.5;if(S.shot.first)S.shot.rail=true};
+  const bounce=(nx,nz)=>{const vn=b.vx*nx+b.vz*nz;if(vn>=0)return;if(vn<-.1){b.ev=1;b.rails++;if(!b.n&&!S.shot.first)S.shot.kick2=1}sfx.rail(-vn);b.vx-=1.8*vn*nx;b.vz-=1.8*vn*nz;const rn=b.rx*nx+b.rz*nz;b.rx-=1.5*rn*nx;b.rz-=1.5*rn*nz;b.vx+=nz*b.side*.35;b.vz-=nx*b.side*.35;b.side*=.5;if(S.shot.first)S.shot.rail=true};
   if(az>H/2-R&&ax<W/2-.085&&ax>.065){bounce(0,-Math.sign(b.z));b.z=Math.sign(b.z)*(H/2-R)}
   if(ax>W/2-R&&az<H/2-.085){bounce(-Math.sign(b.x),0);b.x=Math.sign(b.x)*(W/2-R)}
   if(Math.abs(b.x)>W/2||Math.abs(b.z)>H/2){const d=POCKETS.map(p=>Math.hypot(p[0]-b.x,p[1]-b.z));pot(b,d.indexOf(Math.min(...d)))}}
  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){const a=balls[i],b=balls[j];if(a.in||b.in)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=2*R||!d)continue;
-  const nx=dx/d,nz=dz/d,o=(2*R-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;const rel=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rel<=0)continue;sfx.hit(rel);spark(a.x+nx*R,a.z+nz*R,rel);const J=rel*.975;a.vx-=J*nx;a.vz-=J*nz;b.vx+=J*nx;b.vz+=J*nz;a.ev=a.ev||2;b.ev=b.ev||2;if(!a.n&&!S.shot.first)S.shot.first=b}
+  const nx=dx/d,nz=dz/d,o=(2*R-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;const rel=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rel<=0)continue;if(a.n&&b.n){const o2=Math.hypot(a.vx,a.vz)<Math.hypot(b.vx,b.vz)?a:b;if(Math.hypot(o2.vx,o2.vz)<.05)o2.combo=1}sfx.hit(rel);spark(a.x+nx*R,a.z+nz*R,rel);const J=rel*.975;a.vx-=J*nx;a.vz-=J*nz;b.vx+=J*nx;b.vz+=J*nz;a.ev=a.ev||2;b.ev=b.ev||2;if(!a.n&&!S.shot.first)S.shot.first=b}
  if(S.shot&&S.shot.rig)guideNine()}
 function judge(){const s=S.shot,c=balls[0],me=S.turn,potted=s.pots.map(p=>p.b).filter(b=>b.n),wasBrk=S.brk;S.shot=null;S.canPush=S.push=false;
- if(s.push){const nine=balls.find(b=>b.n===9),scratch=c.in;if(nine.in)respot(nine);if(scratch)respot(c);S.turn=1-me;S.sx=S.sy=0;S.hand=scratch;S.offer=!scratch;offerSel=offerT=0;if(scratch)sfx.foul();S.msg=scratch?'Foul: bola putih masuk. Ball in hand.':'PUSH OUT';return}
+ if(s.push){const nine=balls.find(b=>b.n===9),scratch=c.in;if(nine.in)respot(nine);if(scratch)respot(c);S.turn=1-me;S.sx=S.sy=0;S.hand=scratch;S.offer=!scratch;offerSel=offerT=0;if(scratch)sfx.foul();S.msg=scratch?'Foul: bola putih masuk. Ball in hand.':'';return}
  let foul=c.in?'bola putih masuk':!s.first?'tidak kena bola':!s.legal.includes(s.first)?'bola pertama salah':!s.rail&&!s.pots.length?'tidak ada bola ke bantalan':'';
  if(opt.mode===2){if(c.in){S.hand=true;respot(c)}S.msg=potted.length?'Masuk: '+potted.map(b=>b.n).join(', '):'';S.brk=false;return}
  const key=balls.find(b=>b.n===(opt.game?9:8));let keep=potted.length>0&&!foul;
@@ -186,7 +210,7 @@ function aiAccepts(){const c=balls[0],t=targets()[0];return POCKETS.some(p=>{con
 function showOffer(dt){const on=S&&S.offer&&!menu&&!ask;offerEl.style.display=on?'block':'none';if(!on){offerKey='';return}offerT+=dt;
  if(isAI()&&offerT>1.6)return reply(aiAccepts());
  const key=name(S.turn)+offerSel;if(key===offerKey)return;offerKey=key;
- offerEl.innerHTML='<div style="font:20px Marcellus,serif;color:var(--brass);margin-bottom:10px">Push out<br>'+name(S.turn)+', lanjut?</div><div style="display:flex;gap:10px;justify-content:center">'+['Ya','Tidak'].map((t,i)=>`<span class="r${offerSel===i?' on':''}" data-o="${i}" style="padding:8px 24px">${t}</span>`).join('')+'</div>'}
+ offerEl.innerHTML='<div style="font:20px Marcellus,serif;color:var(--brass);margin-bottom:10px"><b style="display:block;font:800 46px Figtree,sans-serif;color:#ffd23f">PUSH OUT</b>'+name(S.turn)+', lanjut?</div><div style="display:flex;gap:10px;justify-content:center">'+['Ya','Tidak'].map((t,i)=>`<span class="r${offerSel===i?' on':''}" data-o="${i}" style="padding:8px 24px">${t}</span>`).join('')+'</div>'}
 function clear(a,b,skip){const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz;return balls.every(o=>{if(o.in||!o.n||skip.includes(o))return true;const t=clamp(((o.x-a[0])*dx+(o.z-a[1])*dz)/l,0,1);return Math.hypot(a[0]+dx*t-o.x,a[1]+dz*t-o.z)>1.95*R})}
 function plan(){const c=balls[0];let best=null;
  for(const t of targets())POCKETS.forEach((p,i)=>{const d2=Math.hypot(p[0]-t.x,p[1]-t.z),ux=(p[0]-t.x)/d2,uz=(p[1]-t.z)/d2,g=[t.x-ux*2*R,t.z-uz*2*R];
@@ -197,7 +221,13 @@ function plan(){const c=balls[0];let best=null;
  if(!best){const t=targets()[0];best={from:[c.x,c.z],i:0,ang:Math.atan2(t.z-c.z,t.x-c.x),power:45}}
  if(S.hand){if(free(...best.from)){c.x=best.from[0];c.z=best.from[1]}S.hand=false;best.ang+=0}
  best.ang+=(Math.random()-.5)*2*[.04,.016,.003][opt.level];if(S.brk)best.power=95;S.call=best.i;S.power=Math.round(best.power);S.sx=S.sy=0;return{ang:best.ang,t:0}}
-function drawAim(){aimG.children.forEach(o=>o.visible=false);
+function markTargets(){if(!S||S.over!==null||S.shot||S.brk||opt.hide&&opt.game===0)return;
+ if(opt.game===0&&(opt.mode===2||!S.group[S.turn]))return;if(S.offer||menu)return;
+ // tampil 2 detik di awal tiap giliran, lalu memudar selama setengah detik
+ const now=performance.now(),key=S.turn+':'+targets().map(b=>b.n);if(S.markKey!==key){S.markKey=key;S.markAt=now}
+ const fade=clamp((2500-(now-S.markAt))/500,0,1),w=Math.sin(now/220);if(!fade)return;
+ for(const b of targets()){const m=get('t',()=>new T.RingGeometry(R*1.28,R*1.62,32));m.material.color.set(0x5ff6ff);m.material.opacity=(.75+.25*w)*fade;m.rotation.x=-Math.PI/2;m.position.set(b.x,.04,b.z);m.scale.setScalar(1+.06*w)}}
+function drawAim(){aimG.children.forEach(o=>o.visible=false);markTargets();
  cue.visible=!!S&&!S.over&&!S.hand&&!S.shot;if(!S||S.over)return;const c=balls[0];
  if(on8()){const p=POCKETS[S.call];ring(p[0],p[1],.1,0xffd36b)}
  if(S.hand){ring(c.x,c.z,R*1.8,free(c.x,c.z)?0xffffff:0xff5544);return}
@@ -226,7 +256,7 @@ function act(k){if(ask){if(k==='ok')answer(askSel);else if(k==='left'||k==='righ
  if(k==='ok'){if(S.hand){if(free(balls[0].x,balls[0].z))S.hand=false}else shoot()}
  if(moving()||S.anim)return;
  if(k==='l1'&&opt.mode===2&&S.undo){balls.forEach((b,i)=>{[b.x,b.z,b.in]=S.undo[i];b.m.visible=!b.in});S.hand=false}
- if(k==='l2'){if(opt.game===0)S.call=(S.call+1)%6;else if(S.canPush&&!S.hand){S.push=!S.push;S.msg=S.push?'PUSH OUT':''}}
+ if(k==='l2'){if(opt.game===0)S.call=(S.call+1)%6;else if(S.canPush&&!S.hand){S.push=!S.push;S.msg='';if(S.push)banner()}}
  if(k==='move'&&opt.mode===2)S.hand=true
  if(k==='up'||k==='down')S.power=clamp(S.power+(k==='up'?1:-1),0,100);
  if(k==='left'||k==='right')S.ang+=(k==='left'?-1:1)*.0018}
@@ -238,7 +268,7 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(KM[e.code]){e.preventDefault();
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
 function mouse(e){if(menu||!S||S.offer||isAI()||moving()||S.anim)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);ray.ray.intersectPlane(plane,hit);const c=balls[0];if(S.hand){c.x=clamp(hit.x,-W/2+R,W/2-R);c.z=clamp(hit.z,-H/2+R,H/2-R)}else S.ang=Math.atan2(hit.z-c.z,hit.x-c.x)}
 ren.domElement.onpointermove=mouse;ren.domElement.onpointerdown=e=>{if(S&&S.over!==null)return;mouse(e);act('ok')};
-let prev=[],stickT=0,pid=null;const hats={};
+let dpT=0,prev=[],stickT=0,pid=null;const hats={};
 const gp=document.createElement('div');gp.className='p';gp.style.cssText='right:8px;bottom:8px;font-size:9px;padding:4px 8px';document.body.appendChild(gp);
 function note(t){if(gp.textContent!==t)gp.textContent=t}
 function readPad(){let list;try{list=Array.prototype.filter.call(navigator.getGamepads(),x=>x&&x.connected)}catch(e){note('Gamepad diblokir di halaman ini, pakai file offline');return null}
@@ -309,15 +339,20 @@ function pad(dt){const p=readPad();if(!p){prev=[];return}
  if(menu||(S&&(S.over!==null||S.offer))){stickT-=dt;if(Math.abs(ay)>.6&&stickT<=0){act(ay<0?'up':'down');stickT=.22}else if(Math.abs(ax)>.6&&stickT<=0){act(ax<0?'left':'right');stickT=.22}return}
  if(!S||isAI()||moving()||S.anim||S.over!==null)return;
  const hx=b(15)-b(14),hy=b(13)-b(12);
+ // D-pad: sangat pelan di awal, sedikit lebih cepat bila ditahan
+ dpT=hx||hy?dpT+dt:0;const dv=dpT<.6?.018:Math.min(.08,.018+(dpT-.6)*.05);
  if(S.hand){const c=balls[0];c.x=clamp(c.x+(ax*.8+hx*.3)*dt,-W/2+R,W/2-R);c.z=clamp(c.z+(ay*.8+hy*.3)*dt,-H/2+R,H/2-R)}
- else{const turn=(x,y,v)=>{const m=Math.min(1,Math.hypot(x,y));if(!m)return;const to=Math.atan2(y,x),d=Math.atan2(Math.sin(to-S.ang),Math.cos(to-S.ang));S.ang+=Math.sign(d)*Math.min(Math.abs(d),v*m*m*dt)};if(opt.aim){turn(ax,ay,2.4);turn(hx,hy,.12)}else S.ang+=(ax*Math.abs(ax)*1.5+(hx+hy)*.1)*dt}
+ else{const turn=(x,y,v)=>{const m=Math.min(1,Math.hypot(x,y));if(!m)return;const to=Math.atan2(y,x),d=Math.atan2(Math.sin(to-S.ang),Math.cos(to-S.ang));S.ang+=Math.sign(d)*Math.min(Math.abs(d),v*m*m*dt)};if(opt.aim){turn(ax,ay,2.4);turn(hx,hy,dv)}else S.ang+=(ax*Math.abs(ax)*1.5+(hx+hy)*dv)*dt}
  if(!b(10)&&!b(11))spin(dz(2)*dt*1.5,-dz(3)*dt*1.5)}
+let spinKey='';
+function drawSpin(x,y){const k=x.toFixed(3)+y.toFixed(3);if(k===spinKey)return;spinKey=k;const g=$('spin').getContext('2d'),disc=(px,py,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(px,py,r,0,7);g.fill()};
+ g.clearRect(0,0,144,144);disc(72,72,70,'#f3ecdc');g.fillStyle='#b9b09e';g.fillRect(70,14,4,116);g.fillRect(14,70,116,4);disc(72+x*54,72-y*54,11,'#d0261c')}
 function spin(x,y){S.sx+=x;S.sy+=y;const l=Math.hypot(S.sx,S.sy);if(l>1)S.sx/=l,S.sy/=l}
 let last=0,acc=0,fc=0,ft=0;
-function fall(b,dt){b.fall=Math.min(1,b.fall+dt/(b.sp>2?.38:.55));const u=b.fall,e=1-(1-u)*(1-u),p=POCKETS[b.pk],dx=p[0]-b.fx,dz=p[1]-b.fz,l=Math.hypot(dx,dz)||1,w=Math.sin(u*10)*(1-u)*.014;
+function fall(b,dt){b.fall=Math.min(1,b.fall+dt/(b.sp>2?.38:.55));const u=b.fall,e=1-(1-u)*(1-u),p=hole(POCKETS[b.pk]),dx=p[0]-b.fx,dz=p[1]-b.fz,l=Math.hypot(dx,dz)||1,w=Math.sin(u*10)*(1-u)*.014;
  b.m.position.set(b.fx+dx*e-dz/l*w,-u*.004,b.fz+dz*e+dx/l*w);b.m.rotateOnWorldAxis(AX.set(dz/l,0,-dx/l),dt*9*(1-u));b.m.scale.setScalar(1-.5*u*u);b.m.material.color.setScalar(1-.93*u);b.m.material.specular.setScalar(.6*(1-u));b.sh.visible=false;if(u>=1)b.m.visible=false}
 let dtr=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;dtr=dt;pad(dt);showEnd(dt);showOffer(dt);fxTick(dt);clock(dt);
+function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;dtr=dt;pad(dt);showEnd(dt);showOffer(dt);bannerEl.style.display=S&&S.push&&!menu&&performance.now()-bannerAt>1700?'block':'none';fxTick(dt);clock(dt);
  // turunkan resolusi otomatis bila di bawah ~52fps
  fc++;ft+=dt;if(ft>2){if(fc/ft<52&&q>.55){q-=.15;resize()}fc=ft=0}
  if(S&&!menu){
@@ -330,7 +365,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05
   const card=i=>{const gr=S.group[i],left=opt.game?balls.filter(b=>b.n&&!b.in).sort((a,b)=>a.n-b.n):gr?solids(gr):[];return`<div class="pl${S.turn===i?' on':''}"><b>${name(i)}</b>${left.map(b=>`<i style="background:${b.n>8&&!opt.game?`linear-gradient(#fff 25%,${COL[b.n-8]} 25% 75%,#fff 75%)`:COL[b.n>8?b.n-8:b.n]}"></i>`).join('')||(S.turn===i?info:'&nbsp;')}</div>`};
   const hud=card(0)+(opt.mode===2?'':card(1)),note=S.over!==null?name(S.over)+' menang!':S.hand?'Geser bola putih, lalu konfirmasi':on8()?'Lubang bola 8: '+PN[S.call]:S.msg;
   if($('top').dataset.h!==hud)$('top').innerHTML=$('top').dataset.h=hud;if($('msg').textContent!==note)$('msg').textContent=note;
-  $('fill').style.height=S.power+'%';$('pw').textContent=S.power+'%';$('dot').style.left=50+S.sx*38+'%';$('dot').style.top=50-S.sy*38+'%'}
+  $('fill').style.height=S.power+'%';$('pw').textContent=S.power+'%';drawSpin(S.sx,S.sy)}
  drawAim();ren.render(scene,cam)}
 // pemuatan: buat semua tekstur, efek, dan shader sebelum permainan tampil
 function progress(p,t){$('lb').style.width=p+'%';$('lt').textContent=t}
