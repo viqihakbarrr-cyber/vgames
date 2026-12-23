@@ -115,14 +115,22 @@ function start(){balls.forEach(b=>scene.remove(b.m,b.sh));const nine=opt.game===
  (nine?[1,2,3,2,1]:[1,2,3,4,5]).forEach((c,i)=>{for(let j=0;j<c;j++)pos.push([fx+i*d*.866,(j-(c-1)/2)*d])});
  const ord=nine?[1,2,3,4,9,5,6,7,8]:[1,9,2,10,8,3,11,4,12,5,13,6,14,15,7];
  balls=[makeBall(0,-W/4,0),...ord.map((n,i)=>makeBall(n,...pos[i]))];
- S={turn:0,group:[null,null],hand:false,shot:null,brk:true,over:null,power:50,ang:0,sx:0,sy:0,call:0,msg:'Break!',anim:0,ai:null,undo:null};menu=false;$('menu').style.display='none'}
+ S={turn:0,group:[null,null],hand:true,shot:null,brk:true,over:null,power:50,ang:0,sx:0,sy:0,call:0,msg:'Break!',anim:0,ai:null,undo:null};menu=false;$('menu').style.display='none'}
 const solids=g=>balls.filter(b=>!b.in&&(g==='solid'?b.n>0&&b.n<8:b.n>8));
 function targets(){const live=balls.filter(b=>b.n&&!b.in);if(opt.game===1)return live.sort((a,b)=>a.n-b.n).slice(0,1);const g=S.group[S.turn];if(!g)return live.filter(b=>b.n!==8);const m=solids(g);return m.length?m:live.filter(b=>b.n===8)}
 const on8=()=>opt.game===0&&opt.mode!==2&&(targets()[0]||{}).n===8;
 function free(x,z){return Math.abs(x)<=W/2-R&&Math.abs(z)<=H/2-R&&balls.every(b=>!b.n||b.in||Math.hypot(b.x-x,b.z-z)>2*R)&&POCKETS.every(p=>Math.hypot(p[0]-x,p[1]-z)>.09)}
 function respot(b){let x=W/4;while(!free(x,0)&&x>-W/2+.1)x-=.01;Object.assign(b,{x,z:0,in:false,vx:0,vz:0,rx:0,rz:0});b.m.visible=true}
-function shoot(){if(!S||menu||S.over||S.hand||S.offer)return;if(moving()){if(S.shot&&S.shot.can)S.shot.rig=1;return}if(S.anim)return;S.anim=.001}
-const cheatOk=()=>S.brk&&opt.game===1&&S.power===100&&S.sy<=-.6&&!isAI();
+const maxX=()=>S.brk?-.24*W:W/2-R; // saat break hanya boleh di belakang garis
+function shoot(){if(!S||menu||S.over||S.hand||S.offer)return;if(moving())return;if(S.anim)return;S.anim=.001}
+const cheatOk=()=>S.brk&&opt.game===1&&S.seq===5&&S.seqTurn===S.turn&&!isAI();
+function secret(aim,up,down,sx,sy){if(!S.brk||S.hand)return;if(S.seqTurn!==S.turn){S.seqTurn=S.turn;S.seq=0}
+ const spin=Math.hypot(sx,sy)>.3,low=sy>.5;
+ if(S.seq===0){if(up||down||spin)S.seq=-1;else if(aim)S.seq=1} // input pertama wajib bidikan
+ else if(S.seq===1){if(up&&low)S.seq=2}
+ else if(S.seq===2){if(!up)S.seq=1;else if(!spin)S.seq=3}
+ else if(S.seq===3){if(!up)S.seq=4;else if(low)S.seq=2}
+ else if(S.seq===4&&spin)S.seq=5}
 function stroke(dt){S.anim+=dt;if(S.anim<.16)return;S.anim=0;strike()}
 function steer(b,ux,uz,v){b.vx=b.rx=ux*v;b.vz=b.rz=uz*v;b.side=0}
 // pilih lubang yang arahnya paling dekat dengan arah gerak bola
@@ -146,7 +154,7 @@ function guideNine(){const s=S.shot,n=balls.find(b=>b.n===9),c=balls[0];
     for(const[a,b]of[['vx','vz'],['rx','rz']]){const x=c[a],z=c[b];c[a]=x*co-z*si;c[b]=x*si+z*co}break}}}
  n.ev=c.ev=0}
 function strike(){const c=balls[0],dx=Math.cos(S.ang),dz=Math.sin(S.ang),V=.15+S.power*.065;
- S.markKey=S.aimKey='';S.undo=balls.map(b=>[b.x,b.z,b.in]);balls.forEach(b=>b.rails=b.combo=0);S.shot={push:!!S.push,can:cheatOk(),first:null,pots:[],rail:false,legal:targets(),on8:on8()};
+ S.markKey=S.aimKey='';S.undo=balls.map(b=>[b.x,b.z,b.in]);balls.forEach(b=>b.rails=b.combo=0);S.shot={push:!!S.push,rig:cheatOk(),first:null,pots:[],rail:false,legal:targets(),on8:on8()};
  c.vx=dx*V;c.vz=dz*V;c.rx=c.vx*S.sy*1.25;c.rz=c.vz*S.sy*1.25;c.side=S.sx*V;sfx.cue(S.power);S.msg=''}
 function pot(b,i){b.in=true;b.fall=0;b.fx=b.x;b.fz=b.z;b.pk=i;b.sp=Math.hypot(b.vx,b.vz);b.pvx=b.vx;b.pvz=b.vz;sfx.pot();b.vx=b.vz=b.rx=b.rz=0;S.shot.pots.push({b,i});cheer(b,i)}
 const fxBox=document.createElement('div');fxBox.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:5';document.body.appendChild(fxBox);
@@ -162,9 +170,9 @@ function cheer(b,i){const s=S.shot;if(!b.n||s.push||!s.first||!s.legal.includes(
  const many=s.pots.filter(p=>p.b.n).length>1,trick=(b.rails>0)+(b.combo>0)+(s.kick2>0),tier=many||b.rails>=2||trick>=2?2:trick||S.brk?1:0;
  const list=WORDS[tier].filter(w=>w!==lastWord),word=lastWord=list[Math.random()*list.length|0],col=['#ffe08a','#ff9d3c','#ff5ec4'][tier];
  const v=new T.Vector3(POCKETS[i][0],0,POCKETS[i][1]).project(cam),px=(v.x+1)/2*innerWidth,py=(1-v.y)/2*innerHeight;
- // percikan kecil di lubang
- for(let k=0,n=6+tier*5;k<n;k++){const d=document.createElement('div'),a=k/n*6.283,r=18+tier*9+Math.random()*10;d.style.cssText=`position:absolute;width:6px;height:6px;border-radius:50%;left:${px-3}px;top:${py-3}px;background:${k%2?col:'#fff1b0'}`;
-  pop(d,[{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) scale(.4)`}],550+tier*120)}
+ // satu cincin tipis transparan di lubang
+ {const r=14+tier*3,d=document.createElement('div');d.style.cssText=`position:absolute;box-sizing:border-box;width:${r*2}px;height:${r*2}px;left:${px-r}px;top:${py-r}px;border-radius:50%;border:1.5px solid ${col}`;
+  pop(d,[{opacity:.35,transform:'scale(.6)'},{opacity:0,transform:'scale(1.35)'}],450)}
  // tulisan kecil di LUAR bingkai meja, sejajar dengan lubang tempat bola masuk
  fxBox.querySelectorAll('.w'+i).forEach(e=>e.remove());const w=document.createElement('div'),t=document.createElement('div'),P=POCKETS[i];w.className='w'+i;t.textContent=word;
  const scr=(x,z)=>{const q=new T.Vector3(x,0,z).project(cam);return[(q.x+1)/2*innerWidth,(1-q.y)/2*innerHeight]},[L,U]=scr(-W/2-.18,-H/2-.18),[Rt,D]=scr(W/2+.18,H/2+.18),sx=Math.sign(P[0]),side=sx&&L>70;
@@ -173,7 +181,7 @@ function cheer(b,i){const s=S.shot;if(!b.n||s.push||!s.first||!s.legal.includes(
  w.style.cssText='position:absolute;width:max-content;text-align:center;'+css;
  t.style.cssText=`font:800 ${Math.max(10,Math.min(innerWidth,innerHeight)*[.019,.021,.024][tier])}px/1.15 Figtree,sans-serif;color:${col};text-shadow:0 1px 2px #000`;w.appendChild(t);
  const ms=900+tier*250;pop(w,[{opacity:1},{opacity:1}],ms);
- if(t.animate)t.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)',offset:.15},{opacity:1,offset:.75},{opacity:0}],{duration:ms,fill:'forwards'});
+ if(t.animate)t.animate([{opacity:0,transform:'scale(.7)'},{opacity:.8,transform:'scale(1)',offset:.15},{opacity:.8,offset:.75},{opacity:0}],{duration:ms,fill:'forwards'});
  for(let k=0;k<=tier;k++)tone(660*(1+k*.26),660*(1+k*.26),.12,.07,k*.08)}
 function step(h){for(const b of balls){if(b.in)continue;let sx=b.vx-b.rx,sz=b.vz-b.rz,s=Math.hypot(sx,sz);
   if(s>.01){const a=2*h/s,k=Math.min(a,s/3.5/s*1);b.vx-=sx*k;b.vz-=sz*k;b.rx+=sx*k*2.5;b.rz+=sz*k*2.5}
@@ -215,7 +223,7 @@ function showOffer(dt){const on=S&&S.offer&&!menu&&!ask;offerEl.style.display=on
  const key=name(S.turn)+offerSel;if(key===offerKey)return;offerKey=key;
  offerEl.innerHTML='<div style="font:20px Marcellus,serif;color:var(--brass);margin-bottom:10px"><b style="display:block;font:800 46px Figtree,sans-serif;color:#ffd23f">PUSH OUT</b>'+name(S.turn)+', lanjut?</div><div style="display:flex;gap:10px;justify-content:center">'+['Ya','Tidak'].map((t,i)=>`<span class="r${offerSel===i?' on':''}" data-o="${i}" style="padding:8px 24px">${t}</span>`).join('')+'</div>'}
 function clear(a,b,skip){const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz;return balls.every(o=>{if(o.in||!o.n||skip.includes(o))return true;const t=clamp(((o.x-a[0])*dx+(o.z-a[1])*dz)/l,0,1);return Math.hypot(a[0]+dx*t-o.x,a[1]+dz*t-o.z)>1.95*R})}
-function plan(){const c=balls[0];let best=null;
+function plan(){if(S.brk)S.hand=false;const c=balls[0];let best=null;
  for(const t of targets())POCKETS.forEach((p,i)=>{const d2=Math.hypot(p[0]-t.x,p[1]-t.z),ux=(p[0]-t.x)/d2,uz=(p[1]-t.z)/d2,g=[t.x-ux*2*R,t.z-uz*2*R];
   let from=[c.x,c.z];if(S.hand){const q=[g[0]-ux*.25,g[1]-uz*.25];if(!free(...q))return;from=q}
   const d1=Math.hypot(g[0]-from[0],g[1]-from[1]),cos=((g[0]-from[0])*ux+(g[1]-from[1])*uz)/d1;
@@ -231,7 +239,8 @@ function markTargets(){if(!S||S.over!==null||S.shot||S.brk||opt.hide&&opt.game==
  const fade=clamp((2500-(now-S.markAt))/500,0,1),w=Math.sin(now/220);if(!fade)return;
  for(const b of targets()){const m=get('t',()=>new T.RingGeometry(R*1.28,R*1.62,32));m.material.color.set(0x5ff6ff);m.material.opacity=(.75+.25*w)*fade;m.rotation.x=-Math.PI/2;m.position.set(b.x,.04,b.z);m.scale.setScalar(1+.06*w)}}
 // bidik otomatis ke bola sasaran, sekali di awal giliran (8-ball: yang jalurnya bersih dan terdekat)
-function autoAim(){if(!S||menu||S.shot||S.anim||S.offer||S.brk||S.over!==null||isAI())return;
+function autoAim(){if(!S||menu||S.shot||S.anim||S.offer||S.over!==null||isAI())return;
+ if(S.brk){const c=balls[0];if(S.hand)S.ang=Math.atan2(-c.z,W/4-c.x);return}
  const c=balls[0],ts=targets(),key=S.turn+':'+ts.map(b=>b.n)+(S.hand?':'+c.x.toFixed(3)+c.z.toFixed(3):'');if(S.aimKey===key||!ts.length)return;S.aimKey=key;
  const score=b=>Math.hypot(b.x-c.x,b.z-c.z)+(clear([c.x,c.z],[b.x,b.z],[b])?0:10),t=ts.slice().sort((a,b)=>score(a)-score(b))[0];S.ang=Math.atan2(t.z-c.z,t.x-c.x)}
 function drawAim(){aimG.children.forEach(o=>o.visible=false);markTargets();
@@ -273,7 +282,7 @@ function rep(id,on,fn,dt){if(!on){delete held[id];return}if(held[id]===undefined
 const KM={Space:'ok',Enter:'ok',Escape:'start',KeyG:'guide',KeyQ:'l1',KeyB:'move',KeyP:'l2',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down'};
 addEventListener('keydown',e=>{keys[e.code]=1;if(KM[e.code]){e.preventDefault();act(KM[e.code])}});addEventListener('keyup',e=>keys[e.code]=0);
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
-function mouse(e){if(menu||!S||S.offer||isAI()||moving()||S.anim)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);ray.ray.intersectPlane(plane,hit);const c=balls[0];if(S.hand){c.x=clamp(hit.x,-W/2+R,W/2-R);c.z=clamp(hit.z,-H/2+R,H/2-R)}else S.ang=Math.atan2(hit.z-c.z,hit.x-c.x)}
+function mouse(e){if(menu||!S||S.offer||isAI()||moving()||S.anim)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);ray.ray.intersectPlane(plane,hit);const c=balls[0];if(S.hand){c.x=clamp(hit.x,-W/2+R,maxX());c.z=clamp(hit.z,-H/2+R,H/2-R)}else S.ang=Math.atan2(hit.z-c.z,hit.x-c.x)}
 ren.domElement.onpointermove=mouse;ren.domElement.onpointerdown=e=>{if(S&&S.over!==null)return;mouse(e);act('ok')};
 let dpT=0,prev=[],stickT=0,pid=null;const hats={};
 const gp=document.createElement('div');gp.className='p';gp.style.cssText='display:none';document.body.appendChild(gp);
@@ -348,8 +357,9 @@ function pad(dt){const p=readPad();if(!p){prev=[];return}
  const hx=b(15)-b(14),hy=b(13)-b(12);
  // D-pad: sangat pelan di awal, sedikit lebih cepat bila ditahan
  dpT=hx||hy?dpT+dt:0;const dv=dpT<.6?.018:Math.min(.08,.018+(dpT-.6)*.05);
- if(S.hand){const c=balls[0];c.x=clamp(c.x+(ax*.8+hx*.3)*dt,-W/2+R,W/2-R);c.z=clamp(c.z+(ay*.8+hy*.3)*dt,-H/2+R,H/2-R)}
+ if(S.hand){const c=balls[0];c.x=clamp(c.x+(ax*.8+hx*.3)*dt,-W/2+R,maxX());c.z=clamp(c.z+(ay*.8+hy*.3)*dt,-H/2+R,H/2-R)}
  else{const turn=(x,y,v)=>{const m=Math.min(1,Math.hypot(x,y));if(!m)return;const to=Math.atan2(y,x),d=Math.atan2(Math.sin(to-S.ang),Math.cos(to-S.ang));S.ang+=Math.sign(d)*Math.min(Math.abs(d),v*m*m*dt)};if(opt.aim){turn(ax,ay,2.4);turn(hx,hy,dv)}else S.ang+=(ax*Math.abs(ax)*1.5+(hx+hy)*dv)*dt}
+ if(!b(10)&&!b(11))secret(!!(ax||ay||hx||hy),b(5),b(4),dz(2),dz(3));
  if(!b(10)&&!b(11))spin(dz(2)*dt*1.5,-dz(3)*dt*1.5)}
 let spinKey='';
 function drawSpin(x,y){const k=x.toFixed(3)+y.toFixed(3);if(k===spinKey)return;spinKey=k;const g=$('spin').getContext('2d'),disc=(px,py,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(px,py,r,0,7);g.fill()};
